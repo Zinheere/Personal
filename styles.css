@@ -69,47 +69,51 @@ body > .ambient-grain {
 .ambient-background {
     inset: -18%;
     overflow: hidden;
-    filter: blur(28px) saturate(125%);
-    opacity: 0.78;
+    filter: blur(36px) saturate(112%);
+    opacity: 0.62;
 }
 
 .ambient-orb {
     --orb-x: 0px;
     --orb-y: 0px;
+    --orb-sx: 1;
+    --orb-sy: 1;
     position: absolute;
-    width: 42vw;
-    height: 42vw;
-    min-width: 24rem;
-    min-height: 24rem;
+    width: 32vw;
+    height: 32vw;
+    min-width: 18rem;
+    min-height: 18rem;
     border-radius: 48% 52% 64% 36% / 42% 38% 62% 58%;
-    transform: translate3d(var(--orb-x), var(--orb-y), 0);
-    transition: transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform: translate3d(var(--orb-x), var(--orb-y), 0) scale(var(--orb-sx), var(--orb-sy));
     animation: orb-morph 14s ease-in-out infinite alternate,
                orb-float 22s ease-in-out infinite alternate;
     will-change: transform, border-radius;
 }
 
+/* Large base orbs */
 .ambient-orb--pink {
     top: -12%;
     left: -8%;
-    background: rgba(224, 106, 255, 0.55);
+    width: 38vw;
+    height: 38vw;
+    background: radial-gradient(circle at 40% 40%, rgba(232, 125, 255, 0.5), rgba(224, 106, 255, 0.22) 68%, rgba(224, 106, 255, 0.1));
 }
 
 .ambient-orb--blue {
     right: -12%;
     bottom: -18%;
-    background: rgba(91, 157, 255, 0.58);
+    width: 38vw;
+    height: 38vw;
+    background: radial-gradient(circle at 40% 40%, rgba(110, 170, 255, 0.5), rgba(91, 157, 255, 0.22) 68%, rgba(91, 157, 255, 0.1));
     animation-delay: -5s;
 }
 
 .ambient-orb--violet {
     top: 28%;
     left: 36%;
-    width: 30vw;
-    height: 30vw;
-    min-width: 18rem;
-    min-height: 18rem;
-    background: rgba(157, 113, 255, 0.4);
+    width: 28vw;
+    height: 28vw;
+    background: radial-gradient(circle at 40% 40%, rgba(170, 130, 255, 0.45), rgba(157, 113, 255, 0.2) 68%, rgba(157, 113, 255, 0.08));
     animation-delay: -9s;
 }
 
@@ -118,9 +122,7 @@ body > .ambient-grain {
     left: -10%;
     width: 26vw;
     height: 26vw;
-    min-width: 16rem;
-    min-height: 16rem;
-    background: rgba(240, 150, 255, 0.38);
+    background: radial-gradient(circle at 40% 40%, rgba(245, 155, 255, 0.42), rgba(240, 150, 255, 0.18) 68%, rgba(240, 150, 255, 0.08));
     animation-delay: -3s, -11s;
 }
 
@@ -129,10 +131,67 @@ body > .ambient-grain {
     right: 6%;
     width: 24vw;
     height: 24vw;
-    min-width: 15rem;
-    min-height: 15rem;
-    background: rgba(130, 185, 255, 0.42);
+    background: radial-gradient(circle at 40% 40%, rgba(150, 200, 255, 0.45), rgba(130, 185, 255, 0.2) 68%, rgba(130, 185, 255, 0.08));
     animation-delay: -7s, -4s;
+}
+
+/* Extra orbs that fill the gaps so the whole page has soft colour */
+.ambient-orb--lilac {
+    top: 4%;
+    left: 30%;
+    width: 22vw;
+    height: 22vw;
+    background: radial-gradient(circle at 40% 40%, rgba(200, 160, 255, 0.45), rgba(190, 150, 255, 0.2) 68%, rgba(190, 150, 255, 0.08));
+    animation-delay: -2s, -8s;
+}
+
+.ambient-orb--periwinkle {
+    bottom: 4%;
+    left: 16%;
+    width: 28vw;
+    height: 28vw;
+    background: radial-gradient(circle at 40% 40%, rgba(130, 150, 255, 0.45), rgba(120, 140, 255, 0.2) 68%, rgba(120, 140, 255, 0.08));
+    animation-delay: -6s, -13s;
+}
+
+.ambient-orb--magenta {
+    top: 38%;
+    right: -6%;
+    width: 24vw;
+    height: 24vw;
+    background: radial-gradient(circle at 40% 40%, rgba(235, 120, 255, 0.42), rgba(224, 106, 255, 0.18) 68%, rgba(224, 106, 255, 0.07));
+    animation-delay: -10s, -2s;
+}
+
+.ambient-orb--ice {
+    bottom: -8%;
+    left: 52%;
+    width: 22vw;
+    height: 22vw;
+    background: radial-gradient(circle at 40% 40%, rgba(170, 215, 255, 0.45), rgba(150, 200, 255, 0.2) 68%, rgba(150, 200, 255, 0.08));
+    animation-delay: -1s, -9s;
+}
+
+.ambient-orb--blush {
+    top: 16%;
+    left: 56%;
+    width: 16vw;
+    height: 16vw;
+    min-width: 12rem;
+    min-height: 12rem;
+    background: radial-gradient(circle at 40% 40%, rgba(250, 170, 255, 0.4), rgba(240, 150, 255, 0.16) 68%, rgba(240, 150, 255, 0.06));
+    animation-delay: -12s, -6s;
+}
+
+.ambient-orb--cobalt {
+    top: 62%;
+    left: 30%;
+    width: 18vw;
+    height: 18vw;
+    min-width: 13rem;
+    min-height: 13rem;
+    background: radial-gradient(circle at 40% 40%, rgba(110, 160, 255, 0.42), rgba(91, 157, 255, 0.16) 68%, rgba(91, 157, 255, 0.06));
+    animation-delay: -4s, -15s;
 }
 
 /* Slowly rotating aurora ribbons */
@@ -149,9 +208,10 @@ body > .ambient-grain {
         rgba(157, 113, 255, 0.4) 90%,
         rgba(224, 106, 255, 0) 100%
     );
-    filter: blur(70px) saturate(130%);
-    opacity: 0.6;
+    filter: blur(60px) saturate(150%);
+    opacity: 0.5;
     mix-blend-mode: soft-light;
+    translate: var(--aurora-x, 0px) var(--aurora-y, 0px);
     animation: aurora-spin 48s linear infinite;
 }
 
@@ -240,11 +300,29 @@ body > .ambient-grain {
 
 /* ---------- Content ---------- */
 
+::selection {
+    background: rgba(167, 120, 255, 0.35);
+    color: #2e1065;
+}
+
 h1 {
     font-size: clamp(3rem, 10vw, 7rem);
     font-weight: bold;
     color: #2e1065;
     margin: 0 0 1rem 0;
+    cursor: default;
+    text-shadow: 0 2px 4px rgba(76, 29, 149, 0.12),
+                 0 8px 28px rgba(139, 92, 246, 0.22);
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+                text-shadow 0.4s ease,
+                color 0.4s ease;
+}
+
+h1:hover {
+    color: #3b1478;
+    transform: translateY(-3px) scale(1.015);
+    text-shadow: 0 3px 6px rgba(76, 29, 149, 0.16),
+                 0 14px 42px rgba(167, 100, 255, 0.42);
 }
 
 p.intro {
@@ -254,6 +332,38 @@ p.intro {
     margin-top: 1rem;
     margin-bottom: 3.5rem;
     line-height: 1.7;
+    text-shadow: 0 1px 10px rgba(255, 255, 255, 0.5),
+                 0 2px 12px rgba(124, 58, 237, 0.14);
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+                text-shadow 0.4s ease;
+}
+
+p.intro:hover {
+    transform: translateY(-2px);
+    text-shadow: 0 1px 12px rgba(255, 255, 255, 0.65),
+                 0 4px 20px rgba(139, 92, 246, 0.24);
+}
+
+p.intro b {
+    cursor: default;
+    transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+p.intro b:hover {
+    color: #6d28d9;
+    text-shadow: 0 2px 16px rgba(167, 100, 255, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    h1,
+    p.intro {
+        transition: none;
+    }
+
+    h1:hover,
+    p.intro:hover {
+        transform: none;
+    }
 }
 
 .holder {

@@ -14,6 +14,12 @@
             <span class="ambient-orb ambient-orb--violet" data-depth="0.18"></span>
             <span class="ambient-orb ambient-orb--rose" data-depth="-0.12"></span>
             <span class="ambient-orb ambient-orb--sky" data-depth="0.22"></span>
+            <span class="ambient-orb ambient-orb--lilac" data-depth="0.28"></span>
+            <span class="ambient-orb ambient-orb--periwinkle" data-depth="-0.2"></span>
+            <span class="ambient-orb ambient-orb--magenta" data-depth="0.15"></span>
+            <span class="ambient-orb ambient-orb--ice" data-depth="-0.3"></span>
+            <span class="ambient-orb ambient-orb--blush" data-depth="0.26"></span>
+            <span class="ambient-orb ambient-orb--cobalt" data-depth="0.1"></span>
         </div>
         <div class="ambient-aurora" aria-hidden="true"></div>
         <canvas class="ambient-canvas" aria-hidden="true"></canvas>
@@ -87,15 +93,33 @@
                 // Same pink / blue / violet palette as the rest of the page
                 const palette = ["224, 106, 255", "91, 157, 255", "157, 113, 255", "255, 255, 255"];
                 const LINK_DISTANCE = 150;
-                const POINTER_RADIUS = 190;
+                const POINTER_RADIUS = 260;
 
                 const pointer = {
                     x: window.innerWidth / 2,
                     y: window.innerHeight / 3,
                     targetX: window.innerWidth / 2,
                     targetY: window.innerHeight / 3,
+                    vx: 0,
+                    vy: 0,
                     active: false,
                 };
+
+                // Every orb gets its own pull strength and spring so they follow the cursor
+                // at different speeds instead of moving as one block
+                const orbStates = Array.from(orbs, (el, i) => ({
+                    el,
+                    pull: Math.abs(Number(el.dataset.depth)) * 2 + 0.1,
+                    stiffness: 0.012 + (i % 6) * 0.004,
+                    damping: 0.9 - (i % 6) * 0.008,
+                    seed: i * 1.7,
+                    x: 0,
+                    y: 0,
+                    vx: 0,
+                    vy: 0,
+                }));
+
+                const aurora = { x: 0, y: 0 };
 
                 let width = 0;
                 let height = 0;
@@ -131,30 +155,80 @@
                 }
 
                 function step() {
-                    pointer.x += (pointer.targetX - pointer.x) * 0.08;
-                    pointer.y += (pointer.targetY - pointer.y) * 0.08;
+                    const now = performance.now();
+
+                    pointer.x += (pointer.targetX - pointer.x) * 0.1;
+                    pointer.y += (pointer.targetY - pointer.y) * 0.1;
+                    pointer.vx *= 0.9;
+                    pointer.vy *= 0.9;
                     root.style.setProperty("--mx", `${pointer.x.toFixed(1)}px`);
                     root.style.setProperty("--my", `${pointer.y.toFixed(1)}px`);
 
+                    // Offset of the cursor from the middle of the screen
+                    const offsetX = pointer.x - width / 2;
+                    const offsetY = pointer.y - height / 2;
+
+                    // Orbs: each one chases the cursor on its own spring, gets kicked by
+                    // cursor speed, and stretches as it moves
+                    for (const s of orbStates) {
+                        const tx = offsetX * s.pull + Math.sin(now * 0.0004 + s.seed) * 28;
+                        const ty = offsetY * s.pull + Math.cos(now * 0.00033 + s.seed * 1.3) * 28;
+
+                        s.vx += (tx - s.x) * s.stiffness + pointer.vx * 0.05 * s.pull;
+                        s.vy += (ty - s.y) * s.stiffness + pointer.vy * 0.05 * s.pull;
+                        s.vx *= s.damping;
+                        s.vy *= s.damping;
+                        s.x += s.vx;
+                        s.y += s.vy;
+
+                        const stretchX = 1 + Math.min(Math.abs(s.vx) * 0.012, 0.22);
+                        const stretchY = 1 + Math.min(Math.abs(s.vy) * 0.012, 0.22);
+                        s.el.style.setProperty("--orb-x", `${s.x.toFixed(1)}px`);
+                        s.el.style.setProperty("--orb-y", `${s.y.toFixed(1)}px`);
+                        s.el.style.setProperty("--orb-sx", stretchX.toFixed(3));
+                        s.el.style.setProperty("--orb-sy", stretchY.toFixed(3));
+                    }
+
+                    // Aurora slides gently toward wherever the cursor is
+                    aurora.x += (offsetX * 0.2 - aurora.x) * 0.03;
+                    aurora.y += (offsetY * 0.2 - aurora.y) * 0.03;
+                    root.style.setProperty("--aurora-x", `${aurora.x.toFixed(1)}px`);
+                    root.style.setProperty("--aurora-y", `${aurora.y.toFixed(1)}px`);
+
                     for (const p of particles) {
                         if (pointer.active) {
-                            const dx = p.x - pointer.x;
-                            const dy = p.y - pointer.y;
+                            const dx = pointer.x - p.x;
+                            const dy = pointer.y - p.y;
                             const dist = Math.hypot(dx, dy);
                             if (dist < POINTER_RADIUS && dist > 0.1) {
-                                const push = (1 - dist / POINTER_RADIUS) * 0.06;
-                                p.vx += (dx / dist) * push;
-                                p.vy += (dy / dist) * push;
+                                const f = 1 - dist / POINTER_RADIUS;
+                                const nx = dx / dist;
+                                const ny = dy / dist;
+
+                                // Pulled toward the cursor, swirled around it, and dragged
+                                // along with its motion
+                                p.vx += nx * f * 0.05 - ny * f * 0.04 + pointer.vx * f * 0.03;
+                                p.vy += ny * f * 0.05 + nx * f * 0.04 + pointer.vy * f * 0.03;
+
+                                // Keep a little personal space around the cursor itself
+                                if (dist < 60) {
+                                    const near = 1 - dist / 60;
+                                    p.vx -= nx * near * 0.12;
+                                    p.vy -= ny * near * 0.12;
+                                }
                             }
                         }
 
                         // Ease back to a gentle drift speed
-                        p.vx *= 0.992;
-                        p.vy *= 0.992;
+                        p.vx *= 0.988;
+                        p.vy *= 0.988;
                         const speed = Math.hypot(p.vx, p.vy);
                         if (speed < 0.08) {
                             p.vx += rand(-0.01, 0.01);
                             p.vy += rand(-0.01, 0.01);
+                        } else if (speed > 3) {
+                            p.vx = (p.vx / speed) * 3;
+                            p.vy = (p.vy / speed) * 3;
                         }
 
                         p.x += p.vx;
@@ -235,17 +309,14 @@
                 }
 
                 window.addEventListener("pointermove", (event) => {
+                    // Track how fast the cursor is moving so the background can react to it
+                    if (pointer.active) {
+                        pointer.vx = Math.max(-60, Math.min(60, event.clientX - pointer.targetX));
+                        pointer.vy = Math.max(-60, Math.min(60, event.clientY - pointer.targetY));
+                    }
                     pointer.active = true;
                     pointer.targetX = event.clientX;
                     pointer.targetY = event.clientY;
-
-                    const offsetX = event.clientX - window.innerWidth / 2;
-                    const offsetY = event.clientY - window.innerHeight / 2;
-                    orbs.forEach((orb) => {
-                        const depth = Number(orb.dataset.depth);
-                        orb.style.setProperty("--orb-x", `${offsetX * depth}px`);
-                        orb.style.setProperty("--orb-y", `${offsetY * depth}px`);
-                    });
                 }, { passive: true });
 
                 document.addEventListener("pointerleave", () => {
