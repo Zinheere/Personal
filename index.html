@@ -123,6 +123,9 @@
                     stiffness: 0.012 + (i % 6) * 0.004,
                     damping: 0.9 - (i % 6) * 0.008,
                     seed: i * 1.7,
+                    amp: 90 + (i % 4) * 30,
+                    freqX: 0.0003 + (i % 5) * 0.00007,
+                    freqY: 0.00026 + ((i + 2) % 5) * 0.00007,
                     x: 0,
                     y: 0,
                     vx: 0,
@@ -138,15 +141,21 @@
 
                 const rand = (min, max) => Math.random() * (max - min) + min;
 
-                const createParticle = () => ({
-                    x: rand(0, width),
-                    y: rand(0, height),
-                    vx: rand(-0.22, 0.22),
-                    vy: rand(-0.22, 0.22),
-                    radius: rand(1.3, 3.4),
-                    color: palette[Math.floor(Math.random() * palette.length)],
-                    phase: rand(0, Math.PI * 2),
-                });
+                const createParticle = () => {
+                    const angle = rand(0, Math.PI * 2);
+                    const cruise = rand(0.25, 0.8);
+                    return {
+                        x: rand(0, width),
+                        y: rand(0, height),
+                        angle,
+                        cruise,
+                        vx: Math.cos(angle) * cruise,
+                        vy: Math.sin(angle) * cruise,
+                        radius: rand(1.3, 3.4),
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        phase: rand(0, Math.PI * 2),
+                    };
+                };
 
                 function resize() {
                     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -158,14 +167,12 @@
 
                     const count = Math.round(Math.min(95, (width * height) / 15000));
                     particles = Array.from({ length: count }, createParticle);
-
-                    if (motionQuery.matches) {
-                        draw(0);
-                    }
                 }
 
                 function step() {
                     const now = performance.now();
+                    // Reduced-motion visitors still get movement, just much slower and gentler
+                    const motionScale = motionQuery.matches ? 0.3 : 1;
 
                     pointer.x += (pointer.targetX - pointer.x) * 0.1;
                     pointer.y += (pointer.targetY - pointer.y) * 0.1;
@@ -181,8 +188,8 @@
                     // Orbs: each one chases the cursor on its own spring, gets kicked by
                     // cursor speed, and stretches as it moves
                     for (const s of orbStates) {
-                        const tx = offsetX * s.pull + Math.sin(now * 0.0004 + s.seed) * 28;
-                        const ty = offsetY * s.pull + Math.cos(now * 0.00033 + s.seed * 1.3) * 28;
+                        const tx = offsetX * s.pull + Math.sin(now * s.freqX + s.seed) * s.amp * motionScale;
+                        const ty = offsetY * s.pull + Math.cos(now * s.freqY + s.seed * 1.3) * s.amp * 0.8 * motionScale;
 
                         s.vx += (tx - s.x) * s.stiffness + pointer.vx * 0.05 * s.pull;
                         s.vy += (ty - s.y) * s.stiffness + pointer.vy * 0.05 * s.pull;
@@ -229,14 +236,15 @@
                             }
                         }
 
-                        // Ease back to a gentle drift speed
-                        p.vx *= 0.988;
-                        p.vy *= 0.988;
+                        // Every particle keeps cruising along a slowly turning heading, so the
+                        // field keeps flowing even when the cursor is still
+                        p.angle += Math.sin(now * 0.0003 + p.phase) * 0.02 * motionScale;
+                        p.vx += (Math.cos(p.angle) * p.cruise * motionScale - p.vx) * 0.02;
+                        p.vy += (Math.sin(p.angle) * p.cruise * motionScale - p.vy) * 0.02;
+
+                        // Cap the speed after a hard cursor kick
                         const speed = Math.hypot(p.vx, p.vy);
-                        if (speed < 0.08) {
-                            p.vx += rand(-0.01, 0.01);
-                            p.vy += rand(-0.01, 0.01);
-                        } else if (speed > 3) {
+                        if (speed > 3) {
                             p.vx = (p.vx / speed) * 3;
                             p.vy = (p.vy / speed) * 3;
                         }
@@ -306,7 +314,7 @@
                 }
 
                 function start() {
-                    if (animationId === null && !motionQuery.matches) {
+                    if (animationId === null) {
                         animationId = requestAnimationFrame(loop);
                     }
                 }
@@ -335,14 +343,7 @@
 
                 window.addEventListener("resize", resize);
 
-                motionQuery.addEventListener("change", () => {
-                    if (motionQuery.matches) {
-                        stop();
-                        draw(0);
-                    } else {
-                        start();
-                    }
-                });
+                motionQuery.addEventListener("change", start);
 
                 resize();
                 start();

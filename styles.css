@@ -332,16 +332,16 @@ p.intro {
     margin-top: 1rem;
     margin-bottom: 3.5rem;
     line-height: 1.7;
-    text-shadow: 0 1px 10px rgba(255, 255, 255, 0.5),
-                 0 2px 12px rgba(124, 58, 237, 0.14);
+    text-shadow: 0 1px 8px rgba(124, 58, 237, 0.2),
+                 0 3px 14px rgba(139, 92, 246, 0.16);
     transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
                 text-shadow 0.4s ease;
 }
 
 p.intro:hover {
     transform: translateY(-2px);
-    text-shadow: 0 1px 12px rgba(255, 255, 255, 0.65),
-                 0 4px 20px rgba(139, 92, 246, 0.24);
+    text-shadow: 0 2px 10px rgba(124, 58, 237, 0.3),
+                 0 4px 22px rgba(139, 92, 246, 0.26);
 }
 
 p.intro b {
