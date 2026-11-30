@@ -113,24 +113,42 @@
                     vx: 0,
                     vy: 0,
                     active: false,
+                    pressed: false,
+                    polarity: 1,
                 };
 
-                // Every orb gets its own pull strength and spring so they follow the cursor
-                // at different speeds instead of moving as one block
+                // Every orb has a home spot (where the CSS puts it), a small idle wander, and a
+                // "charge" that sets how strongly the cursor magnet grips it
+                const orbBackground = document.querySelector(".ambient-background");
                 const orbStates = Array.from(orbs, (el, i) => ({
                     el,
-                    pull: Math.abs(Number(el.dataset.depth)) * 2 + 0.1,
-                    stiffness: 0.012 + (i % 6) * 0.004,
-                    damping: 0.9 - (i % 6) * 0.008,
+                    charge: 0.65 + Math.abs(Number(el.dataset.depth)) * 2.2,
+                    stiffness: 0.008 + (i % 5) * 0.0016,
+                    damping: 0.9 - (i % 4) * 0.01,
                     seed: i * 1.7,
-                    amp: 90 + (i % 4) * 30,
-                    freqX: 0.0003 + (i % 5) * 0.00007,
-                    freqY: 0.00026 + ((i + 2) % 5) * 0.00007,
+                    amp: 26 + (i % 4) * 12,
+                    freqX: 0.00042 + (i % 5) * 0.00011,
+                    freqY: 0.00036 + ((i + 2) % 5) * 0.00011,
+                    breathFreq: 0.0005 + (i % 4) * 0.00015,
+                    homeX: 0,
+                    homeY: 0,
+                    radius: 200,
                     x: 0,
                     y: 0,
                     vx: 0,
                     vy: 0,
                 }));
+
+                // Where each orb sits on screen with no forces applied, so the magnet knows
+                // how far the cursor is from the orb's centre
+                function measureOrbs() {
+                    const box = orbBackground.getBoundingClientRect();
+                    for (const s of orbStates) {
+                        s.radius = s.el.offsetWidth / 2;
+                        s.homeX = box.left + s.el.offsetLeft + s.el.offsetWidth / 2;
+                        s.homeY = box.top + s.el.offsetTop + s.el.offsetHeight / 2;
+                    }
+                }
 
                 const aurora = { x: 0, y: 0 };
 
@@ -167,12 +185,14 @@
 
                     const count = Math.round(Math.min(95, (width * height) / 15000));
                     particles = Array.from({ length: count }, createParticle);
+                    measureOrbs();
                 }
 
                 function step() {
                     const now = performance.now();
-                    // Reduced-motion visitors still get movement, just much slower and gentler
-                    const motionScale = motionQuery.matches ? 0.3 : 1;
+                    // Background motion always runs at full speed, whatever the system's
+                    // reduce-motion setting says
+                    const motionScale = 1;
 
                     pointer.x += (pointer.targetX - pointer.x) * 0.1;
                     pointer.y += (pointer.targetY - pointer.y) * 0.1;
@@ -185,21 +205,59 @@
                     const offsetX = pointer.x - width / 2;
                     const offsetY = pointer.y - height / 2;
 
-                    // Orbs: each one chases the cursor on its own spring, gets kicked by
-                    // cursor speed, and stretches as it moves
-                    for (const s of orbStates) {
-                        const tx = offsetX * s.pull + Math.sin(now * s.freqX + s.seed) * s.amp * motionScale;
-                        const ty = offsetY * s.pull + Math.cos(now * s.freqY + s.seed * 1.3) * s.amp * 0.8 * motionScale;
+                    // Magnet polarity eases between pull (+1) and push (-1) so presses feel soft
+                    pointer.polarity += ((pointer.pressed ? -1 : 1) - pointer.polarity) * 0.12;
 
-                        s.vx += (tx - s.x) * s.stiffness + pointer.vx * 0.05 * s.pull;
-                        s.vy += (ty - s.y) * s.stiffness + pointer.vy * 0.05 * s.pull;
+                    // Orbs: the cursor acts like a magnet. Hovering pulls orbs in, but when an
+                    // orb gets too close the poles oppose and it's pushed back out, so they
+                    // hover around the cursor instead of collapsing onto it. Holding the
+                    // button flips the whole field to repel. On top of that every orb
+                    // wanders and breathes a little so the background never sits still.
+                    for (const s of orbStates) {
+                        const dx = pointer.x - (s.homeX + s.x);
+                        const dy = pointer.y - (s.homeY + s.y);
+                        const dist = Math.hypot(dx, dy) || 1;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+
+                        let fx = 0;
+                        let fy = 0;
+                        if (pointer.active) {
+                            const reach = s.radius * 1.5 + 220;
+                            const core = s.radius * 0.55;
+                            if (dist < reach) {
+                                const falloff = 1 - dist / reach;
+                                let force = falloff * falloff * 2.6 * pointer.polarity;
+                                if (dist < core) {
+                                    const inner = 1 - dist / core;
+                                    force -= inner * inner * 4.2;
+                                }
+                                force *= s.charge;
+                                fx = nx * force + pointer.vx * falloff * 0.02;
+                                fy = ny * force + pointer.vy * falloff * 0.02;
+                            }
+                        }
+
+                        const wanderX = Math.sin(now * s.freqX + s.seed) * s.amp * motionScale;
+                        const wanderY = Math.cos(now * s.freqY + s.seed * 1.3) * s.amp * 0.8 * motionScale;
+
+                        s.vx += (wanderX - s.x) * s.stiffness + fx;
+                        s.vy += (wanderY - s.y) * s.stiffness + fy;
                         s.vx *= s.damping;
                         s.vy *= s.damping;
                         s.x += s.vx;
                         s.y += s.vy;
 
-                        const stretchX = 1 + Math.min(Math.abs(s.vx) * 0.012, 0.22);
-                        const stretchY = 1 + Math.min(Math.abs(s.vy) * 0.012, 0.22);
+                        // Soft leash so a hard shove can't fling an orb off the page
+                        const drift = Math.hypot(s.x, s.y);
+                        if (drift > 480) {
+                            s.x *= 480 / drift;
+                            s.y *= 480 / drift;
+                        }
+
+                        const breathe = 1 + Math.sin(now * s.breathFreq + s.seed) * 0.03;
+                        const stretchX = breathe * (1 + Math.min(Math.abs(s.vx) * 0.012, 0.22));
+                        const stretchY = breathe * (1 + Math.min(Math.abs(s.vy) * 0.012, 0.22));
                         s.el.style.setProperty("--orb-x", `${s.x.toFixed(1)}px`);
                         s.el.style.setProperty("--orb-y", `${s.y.toFixed(1)}px`);
                         s.el.style.setProperty("--orb-sx", stretchX.toFixed(3));
@@ -339,7 +397,26 @@
 
                 document.addEventListener("pointerleave", () => {
                     pointer.active = false;
+                    pointer.pressed = false;
                 });
+
+                // Pressing flips the magnet, so everything gets shoved away from the cursor
+                window.addEventListener("pointerdown", (event) => {
+                    pointer.pressed = true;
+                    pointer.active = true;
+                    pointer.targetX = event.clientX;
+                    pointer.targetY = event.clientY;
+                }, { passive: true });
+
+                const release = (event) => {
+                    pointer.pressed = false;
+                    // Touch has no hover, so the magnet switches off when the finger lifts
+                    if (event.pointerType && event.pointerType !== "mouse") {
+                        pointer.active = false;
+                    }
+                };
+                window.addEventListener("pointerup", release, { passive: true });
+                window.addEventListener("pointercancel", release, { passive: true });
 
                 window.addEventListener("resize", resize);
 

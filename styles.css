@@ -334,34 +334,14 @@ p.intro {
     line-height: 1.7;
     text-shadow: 0 1px 8px rgba(124, 58, 237, 0.2),
                  0 3px 14px rgba(139, 92, 246, 0.16);
-    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
-                text-shadow 0.4s ease;
-}
-
-p.intro:hover {
-    transform: translateY(-2px);
-    text-shadow: 0 2px 10px rgba(124, 58, 237, 0.3),
-                 0 4px 22px rgba(139, 92, 246, 0.26);
-}
-
-p.intro b {
-    cursor: default;
-    transition: color 0.3s ease, text-shadow 0.3s ease;
-}
-
-p.intro b:hover {
-    color: #6d28d9;
-    text-shadow: 0 2px 16px rgba(167, 100, 255, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    h1,
-    p.intro {
+    h1 {
         transition: none;
     }
 
-    h1:hover,
-    p.intro:hover {
+    h1:hover {
         transform: none;
     }
 }
@@ -486,16 +466,5 @@ p.intro b:hover {
     }
 }
 
-/* Respect reduced-motion preferences */
-@media (prefers-reduced-motion: reduce) {
-    body::before,
-    body::after,
-    .ambient-orb,
-    .ambient-aurora {
-        animation: none;
-    }
-
-    .ambient-orb {
-        transition: none;
-    }
-}
+/* Note: the background animations intentionally keep running even when the
+   system "reduce motion" setting is on, so the page always feels alive. */
