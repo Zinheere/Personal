@@ -26,21 +26,25 @@ body::after {
     pointer-events: none;
 }
 
+/* Base mesh gradient */
 body::before {
     z-index: -2;
     background:
         radial-gradient(circle at 8% 12%, rgba(214, 125, 255, 0.7), transparent 38%),
         radial-gradient(circle at 90% 82%, rgba(121, 169, 255, 0.65), transparent 42%),
+        radial-gradient(circle at 70% 10%, rgba(180, 140, 255, 0.45), transparent 34%),
+        radial-gradient(circle at 20% 90%, rgba(150, 190, 255, 0.45), transparent 36%),
         linear-gradient(135deg, #e8cfff 0%, #c6b8f5 48%, #d7e2ff 100%);
     filter: saturate(115%);
     animation: background-drift 18s ease-in-out infinite alternate;
 }
 
+/* Light sweep + vignette (top layer of the background stack) */
 body::after {
     z-index: -1;
     background:
         linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.16) 45%, transparent 70%),
-        radial-gradient(ellipse at center, transparent 42%, rgba(76, 29, 149, 0.14) 100%);
+        radial-gradient(ellipse at center, transparent 42%, rgba(76, 29, 149, 0.16) 100%);
     background-size: 180% 180%, 100% 100%;
     animation: light-sweep 16s ease-in-out infinite alternate;
 }
@@ -50,17 +54,23 @@ body > * {
     z-index: 1;
 }
 
-.ambient-background {
+/* ---------- Background layer stack ---------- */
+
+body > .ambient-background,
+body > .ambient-aurora,
+body > .ambient-canvas,
+body > .ambient-spotlight,
+body > .ambient-grain {
     position: fixed;
-    inset: -18%;
-    overflow: hidden;
+    z-index: -1;
     pointer-events: none;
-    filter: blur(28px) saturate(125%);
-    opacity: 0.78;
 }
 
-body > .ambient-background {
-    z-index: -1;
+.ambient-background {
+    inset: -18%;
+    overflow: hidden;
+    filter: blur(28px) saturate(125%);
+    opacity: 0.78;
 }
 
 .ambient-orb {
@@ -74,7 +84,9 @@ body > .ambient-background {
     border-radius: 48% 52% 64% 36% / 42% 38% 62% 58%;
     transform: translate3d(var(--orb-x), var(--orb-y), 0);
     transition: transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-    animation: orb-morph 14s ease-in-out infinite alternate;
+    animation: orb-morph 14s ease-in-out infinite alternate,
+               orb-float 22s ease-in-out infinite alternate;
+    will-change: transform, border-radius;
 }
 
 .ambient-orb--pink {
@@ -101,6 +113,76 @@ body > .ambient-background {
     animation-delay: -9s;
 }
 
+.ambient-orb--rose {
+    top: 52%;
+    left: -10%;
+    width: 26vw;
+    height: 26vw;
+    min-width: 16rem;
+    min-height: 16rem;
+    background: rgba(240, 150, 255, 0.38);
+    animation-delay: -3s, -11s;
+}
+
+.ambient-orb--sky {
+    top: -10%;
+    right: 6%;
+    width: 24vw;
+    height: 24vw;
+    min-width: 15rem;
+    min-height: 15rem;
+    background: rgba(130, 185, 255, 0.42);
+    animation-delay: -7s, -4s;
+}
+
+/* Slowly rotating aurora ribbons */
+.ambient-aurora {
+    inset: -35%;
+    background: conic-gradient(
+        from 0deg at 50% 50%,
+        rgba(224, 106, 255, 0) 0%,
+        rgba(224, 106, 255, 0.55) 12%,
+        rgba(91, 157, 255, 0) 28%,
+        rgba(157, 113, 255, 0.5) 44%,
+        rgba(91, 157, 255, 0.55) 62%,
+        rgba(224, 106, 255, 0) 78%,
+        rgba(157, 113, 255, 0.4) 90%,
+        rgba(224, 106, 255, 0) 100%
+    );
+    filter: blur(70px) saturate(130%);
+    opacity: 0.6;
+    mix-blend-mode: soft-light;
+    animation: aurora-spin 48s linear infinite;
+}
+
+/* Interactive constellation layer */
+.ambient-canvas {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Soft glow that eases after the cursor */
+.ambient-spotlight {
+    inset: 0;
+    background: radial-gradient(
+        560px circle at var(--mx, 50%) var(--my, 30%),
+        rgba(255, 255, 255, 0.42),
+        rgba(236, 200, 255, 0.18) 38%,
+        transparent 68%
+    );
+    mix-blend-mode: soft-light;
+}
+
+/* Fine film grain to remove gradient banding and add depth */
+.ambient-grain {
+    inset: 0;
+    opacity: 0.16;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    background-size: 180px 180px;
+}
+
 @keyframes background-drift {
     from {
         transform: scale(1) rotate(0deg);
@@ -124,6 +206,29 @@ body > .ambient-background {
     }
 }
 
+@keyframes orb-float {
+    from {
+        scale: 1;
+        rotate: 0deg;
+    }
+    to {
+        scale: 1.18;
+        rotate: 24deg;
+    }
+}
+
+@keyframes aurora-spin {
+    from {
+        transform: rotate(0deg) scale(1);
+    }
+    50% {
+        transform: rotate(180deg) scale(1.12);
+    }
+    to {
+        transform: rotate(360deg) scale(1);
+    }
+}
+
 @keyframes light-sweep {
     from {
         background-position: 0% 50%, center;
@@ -132,6 +237,8 @@ body > .ambient-background {
         background-position: 100% 50%, center;
     }
 }
+
+/* ---------- Content ---------- */
 
 h1 {
     font-size: clamp(3rem, 10vw, 7rem);
@@ -187,6 +294,38 @@ p.intro {
     border-radius: 2rem;
 }
 
+/* Map24 call-to-action */
+.map-button {
+    position: relative;
+    overflow: hidden;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+    padding: 0 2.25rem;
+}
+
+.map-button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.7s ease;
+    pointer-events: none;
+}
+
+.map-button:hover::after {
+    transform: translateX(120%);
+}
+
+.map-button__icon {
+    display: inline-block;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.map-button:hover .map-button__icon {
+    transform: translate(4px, -4px) rotate(8deg);
+}
+
 /* Social buttons */
 .social-button {
     width: 4rem;
@@ -215,5 +354,28 @@ p.intro {
     .social-button {
         height: 3.5rem;
         width: 3.5rem;
+    }
+
+    .map-button {
+        height: 3.5rem;
+        font-size: 1.25rem;
+    }
+
+    .ambient-aurora {
+        filter: blur(50px) saturate(130%);
+    }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    body::before,
+    body::after,
+    .ambient-orb,
+    .ambient-aurora {
+        animation: none;
+    }
+
+    .ambient-orb {
+        transition: none;
     }
 }
