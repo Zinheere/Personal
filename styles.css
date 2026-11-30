@@ -404,16 +404,25 @@ p.intro b:hover {
     border-radius: 2rem;
 }
 
-/* Map24 call-to-action */
-.map-button {
+/* Row holding the Map24 and PFStrip call-to-action buttons */
+.button-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+
+/* Call-to-action buttons (Map24, PFStrip) */
+.cta-button {
     position: relative;
     overflow: hidden;
     gap: 0.75rem;
-    margin-bottom: 1.75rem;
     padding: 0 2.25rem;
 }
 
-.map-button::after {
+.cta-button::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -423,16 +432,16 @@ p.intro b:hover {
     pointer-events: none;
 }
 
-.map-button:hover::after {
+.cta-button:hover::after {
     transform: translateX(120%);
 }
 
-.map-button__icon {
+.cta-button__icon {
     display: inline-block;
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.map-button:hover .map-button__icon {
+.cta-button:hover .cta-button__icon {
     transform: translate(4px, -4px) rotate(8deg);
 }
 
@@ -466,9 +475,10 @@ p.intro b:hover {
         width: 3.5rem;
     }
 
-    .map-button {
+    .cta-button {
         height: 3.5rem;
         font-size: 1.25rem;
+        padding: 0 1.75rem;
     }
 
     .ambient-aurora {
